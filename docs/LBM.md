@@ -159,3 +159,20 @@ So... either need a much larger τ (more numerical viscosity, less accurate turb
 The mismatch we have above with our speeds is survivable but the aerodynamic behavior like separation, vortex shedding, drag coefficient is governed by Reynolds number.
 $$ Re = u \times \frac{L}{v}$$
 $L$ here is the characteristic length. If we cant match the velocity to real world speeds at least we can get physically meaning full shapes of flow by matching the Ryenolds number between lattice and reality by adjusting `τ` (hence `ν_lattice`) and/or `dx` so that `Re_lattice ≈ Re_physical`
+# Temperature, Humidity and Altitude
+Real air's viscosity changes with temperature, altitude and humidity, because those all change the air's density.
+## Piece 1 - Sutherland's law
+Viscosity in gas comes from molecules colliding with each other and transferring momentum. Hotter gas molecules collide more, since molecules have more kinetic energy and collide more vigorously and transfer momentum more efficiently. So viscosity increases as the temperature increases. While for liquids they are initially packed tightly, when heated they gain kinetic energy and easily break away, lowering the viscosity. Thus heating liquids makes them less viscous. This is what the Sutherland's law states.
+$$\mu(T) = \mu_0 \times (\frac{T}{T_0})^{1.5} \times \frac{(T_0 + S)}{(T + S)}$$
+Here $\mu_0$ and $T_0$ are the reference point, aka sea-level standard conditions, and $S$ is the Sutherland's constant - `110.4`K for air. This constant basically accounts for how intermolecular forces deviates form the simplest kinetic theory prediction. 
+## Piece 2 - Atmosphere and Pressure
+This is how air is affected under gravity, the air near the ground is compressed by the weight of all the air that is above it (pressure drop as we go higher up). 
+$$ P = P_0 \times (1 - 2.25577\times10^{-5} \times h)^{5.25588}$$
+This is the exact formula for the pressure at the height. Again just a standard widely used aviation formula.
+## Piece 3 - Ideal gas law
+We know pressure and temperature, density can just come from the ideal gas law from high school.
+$$\rho = \frac{P}{(R \times T)}$$
+Now humidity, humid air feels "heavy" but in fact moist air is lighter than air at the same temperature and pressure. So since moist air is mix of both dry air and water vapor we have to calculate their weights separately. And to get the amount of water vapor  estimation we can use the Tetens formula and combine that withe the dry air.
+
+So putting it all together we get:
+$$ v_{physical} = \frac{\mu(T)}{\rho(T, altitude, humidity)}$$

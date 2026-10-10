@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Project Progress and Limitations.md",
+                "file": "LBM.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Project Progress and Limitations"
+              "title": "LBM"
             }
           }
         ]
@@ -83,7 +83,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200
+    "width": 200,
+    "collapsed": true
   },
   "right": {
     "id": "6147d9d7caa6670b",
@@ -190,8 +191,8 @@
   },
   "active": "3d581a53c5f86a91",
   "lastOpenFiles": [
-    "LBM.md",
     "Project Progress and Limitations.md",
+    "LBM.md",
     "images/phase_2.png",
     "images/phase_1.png",
     "images/d2q9.jpeg",
