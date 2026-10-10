@@ -62,6 +62,8 @@ const unitSystem = new UnitSystem({
   maxTau: 2.0,
 });
 
+unitSystem.setEnvironment(25, 0, 20);
+
 const requestedSpeedKmh = 250;
 const { tau, clamped, reynolds } = unitSystem.solveForTau(unitSystem.kmhToMs(requestedSpeedKmh));
 

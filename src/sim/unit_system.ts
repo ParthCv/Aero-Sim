@@ -54,6 +54,41 @@ export class UnitSystem {
         return { tau, clamped, reynolds: re };
     }
 
+    private sutherlandViscosity(tempKelvin: number): number {
+        const mu0 = 1.716e-5;
+        const T0 = 273.15;
+        const S = 110.4;
+        return mu0 * Math.pow(tempKelvin / T0, 1.5) * (T0 + S) / (tempKelvin + S);
+    }
+
+    private standardAtmospherePressure(altitudeMeters: number): number {
+        const P0 = 101325;
+        return P0 * Math.pow(1 - 2.25577e-5 * altitudeMeters, 5.25588);
+    }
+
+    private airDensity(tempKelvin: number, altitudeMeters: number, relativeHumidityPercent: number): number {
+        const pressure = this.standardAtmospherePressure(altitudeMeters);
+
+        const R_dry = 287.05;
+        const R_vapor = 461.5;
+
+        const tempC = tempKelvin - 273.15;
+        const satVaporPressure = 610.78 * Math.exp((17.27 * tempC) / (tempC + 237.3));
+        const vaporPressure = (relativeHumidityPercent / 100) * satVaporPressure;
+        const dryPressure = pressure - vaporPressure;
+
+        const rhoDry = dryPressure / (R_dry * tempKelvin);
+        const rhoVapor = vaporPressure / (R_vapor * tempKelvin);
+        return rhoDry + rhoVapor;
+    }
+
+    setEnvironment(tempCelsius: number, altitudeMeters: number, relativeHumidityPercent: number): void {
+        const tempKelvin = tempCelsius + 273.15;
+        const mu = this.sutherlandViscosity(tempKelvin);
+        const rho = this.airDensity(tempKelvin, altitudeMeters, relativeHumidityPercent);
+        this.setPhysicalViscocity(mu/rho);
+    }
+
     achievedReynolds(tau: number): number {
         const nuLattice = (tau - 0.5) / 3.0;
         if (nuLattice <= 0) return Infinity; // tau at exactly 0.5, undefined/unstable
