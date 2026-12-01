@@ -176,3 +176,7 @@ Now humidity, humid air feels "heavy" but in fact moist air is lighter than air 
 
 So putting it all together we get:
 $$ v_{physical} = \frac{\mu(T)}{\rho(T, altitude, humidity)}$$
+# Force Integration
+In our LBM, our existing setup already checks for a bounce-back next to a solid cell block. This reflection is exactly where the momentum gets transferred to the solid cell, and the amount transferred for each direction is:
+$$\Delta p_i = 2 \times f_i \times e_i$$
+$f_i$ is the population value doing the reflecting and $e_i$ is that directions unit vector. Sum this over all 8 directions. 
