@@ -79,6 +79,8 @@ const TARGET_INLET_VELOCITY: [number, number] = [unitSystem.latticeVelocity, 0.0
 const sim = new LatticeBoltzmannSim(gl, SIM_WIDTH, SIM_HEIGHT, vao);
 sim.initialize(INLET_DENSITY, INITIAL_INLET_VELOCITY);
 
+
+// RENDER LOOP
 function frame(now : number) {
   if (!startTime) {
     startTime = now;
@@ -98,8 +100,9 @@ function frame(now : number) {
 
   utils.resizeCanvasToDisplaySize(canvas, gl!);
 
-  sim.step(maskTexture, TAU, INLET_DENSITY, currentInletVelocity);
-
+  const { fx, fy } = sim.step(maskTexture, TAU, INLET_DENSITY, currentInletVelocity);
+  console.log(`fx=${fx.toFixed(4)}, fy=${fy.toFixed(4)}`);
+  
   gl!.bindFramebuffer(gl!.FRAMEBUFFER, null);
   gl!.viewport(0, 0, canvas.width, canvas.height);
   gl!.useProgram(displayProgram);

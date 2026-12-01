@@ -8,6 +8,7 @@ import equilibriumFragShader from '../assets/shaders/equilibrium.frag?raw'
 import collisionFragShader from "../assets/shaders/collision.frag?raw"
 import macroscopicFragShader from '../assets/shaders/macroscopic.frag?raw'
 import streamingFragShader from "../assets/shaders/streaming.frag?raw"
+import forceFragShader from "../assets/shaders/force_contribution.frag?raw"
 
 export class LatticeBoltzmannSim {
     private gl: WebGL2RenderingContext;
@@ -48,6 +49,16 @@ export class LatticeBoltzmannSim {
     private uStrInletVelocityLoc: WebGLUniformLocation | null;
     private uStrInletDensityLoc: WebGLUniformLocation | null;
 
+    private forceProgram: WebGLProgram;
+    private forceTexture: WebGLUniformLocation | null;
+    private forceFrameBuffer: WebGLFramebuffer | null;
+    private uForceF0to3Loc: WebGLUniformLocation | null;
+    private uForceF4to7Loc: WebGLUniformLocation | null;
+    private uForceF8Loc: WebGLUniformLocation | null;
+    private uForceMaskLoc: WebGLUniformLocation | null;
+    private uForceTexelSizeLoc: WebGLUniformLocation | null;
+    
+
     constructor(gl: WebGL2RenderingContext, width: number, height: number, vao: WebGLVertexArrayObject) {
         this.gl = gl;
         this.width = width;
@@ -86,6 +97,16 @@ export class LatticeBoltzmannSim {
         this.uStrGroupLoc = gl.getUniformLocation(this.streamingProgram, 'uGroup');
         this.uStrInletVelocityLoc = gl.getUniformLocation(this.streamingProgram, 'uInletVelocity');
         this.uStrInletDensityLoc = gl.getUniformLocation(this.streamingProgram, 'uInletDensity');
+
+        this.forceProgram = createProgram(gl, vertSrc, forceFragShader);
+        this.forceTexture = createFloatTexture(gl, width, height);
+        this.forceFrameBuffer = createFrameBuffer(gl, this.forceTexture);
+        this.uForceF0to3Loc = gl.getUniformLocation(this.forceProgram, 'uF0to3');
+        this.uForceF4to7Loc = gl.getUniformLocation(this.forceProgram, 'uF4to7');
+        this.uForceF8Loc = gl.getUniformLocation(this.forceProgram, 'uF8');
+        this.uForceMaskLoc = gl.getUniformLocation(this.forceProgram, 'uMask');
+        this.uForceTexelSizeLoc = gl.getUniformLocation(this.forceProgram, 'uTexelSize');
+
     }
 
     get macroscopicTexture(): WebGLTexture {
@@ -225,9 +246,60 @@ export class LatticeBoltzmannSim {
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
 
-    step(maskTexture: WebGLTexture, tau: number, inletDensity: number, inletVelocity: [number, number]): void {
-        this.collide(tau);
-        this.stream(maskTexture, inletDensity, inletVelocity);
-        this.computeMacrosopic();
+    computeForceContribution(maskTexture: WebGLTexture): void {
+        const { gl } = this;
+        gl.useProgram(this.forceProgram);
+        gl.viewport(0, 0, this.width, this.height);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.forceFrameBuffer);
+        gl.uniform2f(this.uForceTexelSizeLoc, 1 / this.width, 1 / this.height);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, this.group0.readTexture);
+        gl.uniform1i(this.uForceF0to3Loc, 0);
+        
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, this.group1.readTexture);
+        gl.uniform1i(this.uForceF4to7Loc, 1);
+
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, this.group2.readTexture);
+        gl.uniform1i(this.uForceF8Loc, 2);
+        
+        gl.activeTexture(gl.TEXTURE3);
+        gl.bindTexture(gl.TEXTURE_2D, maskTexture);
+        gl.uniform1i(this.uForceMaskLoc, 3);
+
+        drawFullscreenTriangle(gl, this.vao);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    readTotalForce(): {fx: number, fy: number} {
+        const { gl, width, height} = this;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.forceFrameBuffer);
+        
+        const pixels = new Float32Array(width * height * 4);
+        gl.readPixels(0, 0, width, height, gl.RGBA, gl.FLOAT, pixels);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+        let fx = 0, fy = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
+            fx += pixels[i];
+            fy += pixels[i + 1];
+        }
+        
+        return { fx, fy }
+    }
+
+    step(maskTexture: WebGLTexture, tau: number, inletDensity: number, inletVelocity: [number, number]): { fx: number, fy: number } {
+        for (let i = 0; i < 4; i++) {
+            this.collide(tau);
+            if (i === 3) {
+                this.computeForceContribution(maskTexture);
+            }
+            this.stream(maskTexture, inletDensity, inletVelocity);
+            this.computeMacrosopic();
+        }
+        
+        return this.readTotalForce();
     }
 }
