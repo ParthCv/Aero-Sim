@@ -13,6 +13,10 @@ import velocityDisplayFragSrc from './assets/shaders/velocity_display.frag?raw'
 const SIM_WIDTH = 512;
 const SIM_HEIGHT = 256;
 
+// TEMP - obstacle size
+const OBSTACLE_RADIUS_CELLS = 0.05 * SIM_HEIGHT; // 12.8 cells — same circle you had before
+const OBSTACLE_CENTER_CELLS: [number, number] = [0.2 * SIM_WIDTH, 0.5 * SIM_HEIGHT];
+
 const canvas = document.querySelector<HTMLCanvasElement>('#sim-canvas')!;
 const gl = canvas.getContext('webgl2', { 
   alpha: false,
@@ -56,7 +60,7 @@ const uMaskLoc = gl.getUniformLocation(displayProgram, 'uMask');
 const unitSystem = new UnitSystem({
   domainWidthMeters: 2.0,
   gridWidthCells: SIM_WIDTH,
-  obstacleDiameterCells: 0.05 * 2 * SIM_WIDTH,
+  obstacleDiameterCells: 2 * OBSTACLE_RADIUS_CELLS,
   safeLatticeVelocity: 0.1,
   minTau: 0.55,
   maxTau: 2.0,
@@ -102,7 +106,7 @@ function frame(now : number) {
 
   const { fx, fy } = sim.step(maskTexture, TAU, INLET_DENSITY, currentInletVelocity);
   console.log(`fx=${fx.toFixed(4)}, fy=${fy.toFixed(4)}`);
-  
+
   gl!.bindFramebuffer(gl!.FRAMEBUFFER, null);
   gl!.viewport(0, 0, canvas.width, canvas.height);
   gl!.useProgram(displayProgram);
@@ -134,16 +138,14 @@ function addMask(gl: WebGL2RenderingContext, texture: WebGLTexture): void {
   const maskFrameBuffer = createFrameBuffer(gl, texture);
   const maskProgram = createProgram(gl, vertSrc, maskFragSrc);
 
-  const uCenterLoc = gl.getUniformLocation(maskProgram, 'uCenter');
-  const uRadiusLoc = gl.getUniformLocation(maskProgram, 'uRadius');
-  const uAspectLoc = gl.getUniformLocation(maskProgram, 'uAspect');
+  const uCenterLoc = gl.getUniformLocation(maskProgram, 'uCenterCells');
+  const uRadiusLoc = gl.getUniformLocation(maskProgram, 'uRadiusCells');
 
-  gl.bindFramebuffer(gl!.FRAMEBUFFER, maskFrameBuffer);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, maskFrameBuffer);
   gl.viewport(0, 0, SIM_WIDTH, SIM_HEIGHT);
   gl.useProgram(maskProgram);
-  gl.uniform2f(uCenterLoc, 0.2, 0.5); 
-  gl.uniform1f(uRadiusLoc, 0.05);
-  gl.uniform1f(uAspectLoc, SIM_WIDTH / SIM_HEIGHT);
+  gl.uniform2f(uCenterLoc, OBSTACLE_CENTER_CELLS[0], OBSTACLE_CENTER_CELLS[1]);
+  gl.uniform1f(uRadiusLoc, OBSTACLE_RADIUS_CELLS);
   drawFullscreenTriangle(gl, vao);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 }

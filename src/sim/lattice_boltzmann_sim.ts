@@ -291,9 +291,11 @@ export class LatticeBoltzmannSim {
     }
 
     step(maskTexture: WebGLTexture, tau: number, inletDensity: number, inletVelocity: [number, number]): { fx: number, fy: number } {
-        for (let i = 0; i < 4; i++) {
+        const FRAME_SUBSTEPS = 4;
+        
+        for (let i = 0; i < FRAME_SUBSTEPS; i++) {
             this.collide(tau);
-            if (i === 3) {
+            if (i === FRAME_SUBSTEPS - 1) {
                 this.computeForceContribution(maskTexture);
             }
             this.stream(maskTexture, inletDensity, inletVelocity);
